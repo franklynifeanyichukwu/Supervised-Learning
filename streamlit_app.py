@@ -2,47 +2,110 @@
 import streamlit as st
 import pandas as pd
 import joblib
+import zipfile
 from pathlib import Path
 
-# Page configuration
+# =====================================
+# PAGE CONFIGURATION
+# =====================================
+
 st.set_page_config(
     page_title="Customer Churn Prediction",
     page_icon="📊",
     layout="centered"
 )
 
-# Load trained model
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "churn_model.pkl"
+ZIP_PATH = BASE_DIR / "churn_model.zip"
+
+
+# =====================================
+# LOAD RANDOM FOREST MODEL
+# =====================================
 
 @st.cache_resource
 def load_model():
+
+    MODEL_PATH.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    if not MODEL_PATH.exists():
+
+        if not ZIP_PATH.exists():
+            raise FileNotFoundError(
+                "churn_model.zip was not found."
+            )
+
+        with zipfile.ZipFile(ZIP_PATH, "r") as zip_file:
+
+            model_files = [
+                name for name in zip_file.namelist()
+                if name.endswith("churn_model.pkl")
+            ]
+
+            if not model_files:
+                raise FileNotFoundError(
+                    "Model file not found inside ZIP."
+                )
+
+            with zip_file.open(model_files[0]) as file:
+                MODEL_PATH.write_bytes(file.read())
+
     return joblib.load(MODEL_PATH)
 
-model = load_model()
 
-# App title
+try:
+    model = load_model()
+except Exception as error:
+    st.error(f"Model loading error: {error}")
+    st.stop()
+
+
+# =====================================
+# APPLICATION HEADER
+# =====================================
+
 st.title("📊 Customer Churn Prediction")
 
-st.write(
-    "Predict whether a customer is likely to leave "
-    "a business using Machine Learning."
+st.markdown(
+    """
+    Predict customer churn using a trained
+    **Random Forest Machine Learning Model**.
+
+    Enter customer information below to estimate
+    the likelihood of customer churn.
+    """
 )
 
-st.info("Enter the customer's information below.")
+st.info("Complete the customer information form.")
 
-# Customer information form
+
+# =====================================
+# CUSTOMER INPUT FORM
+# =====================================
+
 with st.form("customer_form"):
 
-    st.subheader("Customer Information")
+    st.subheader("👤 Customer Information")
 
-    gender = st.selectbox("Gender", ["Male", "Female"])
+    gender = st.selectbox(
+        "Gender", ["Male", "Female"]
+    )
 
-    senior = st.selectbox("Senior Citizen", [0, 1])
+    senior = st.selectbox(
+        "Senior Citizen", [0, 1]
+    )
 
-    partner = st.selectbox("Partner", ["Yes", "No"])
+    partner = st.selectbox(
+        "Partner", ["Yes", "No"]
+    )
 
-    dependents = st.selectbox("Dependents", ["Yes", "No"])
+    dependents = st.selectbox(
+        "Dependents", ["Yes", "No"]
+    )
 
     tenure = st.number_input(
         "Tenure (Months)",
@@ -51,7 +114,9 @@ with st.form("customer_form"):
         value=12
     )
 
-    phone = st.selectbox("Phone Service", ["Yes", "No"])
+    phone = st.selectbox(
+        "Phone Service", ["Yes", "No"]
+    )
 
     multiple = st.selectbox(
         "Multiple Lines",
@@ -95,7 +160,11 @@ with st.form("customer_form"):
 
     contract = st.selectbox(
         "Contract",
-        ["Month-to-month", "One year", "Two year"]
+        [
+            "Month-to-month",
+            "One year",
+            "Two year"
+        ]
     )
 
     paperless = st.selectbox(
@@ -125,12 +194,20 @@ with st.form("customer_form"):
         value=840.0
     )
 
-    submit = st.form_submit_button("Predict Churn")
+    submit = st.form_submit_button(
+        "🔍 Predict Customer Churn",
+        use_container_width=True
+    )
 
-# Prediction
+
+# =====================================
+# RANDOM FOREST PREDICTION
+# =====================================
+
 if submit:
 
     customer = pd.DataFrame([{
+
         "gender": gender,
         "SeniorCitizen": senior,
         "Partner": partner,
@@ -150,31 +227,51 @@ if submit:
         "PaymentMethod": payment,
         "MonthlyCharges": monthly,
         "TotalCharges": total
+
     }])
 
     try:
-        prediction = model.predict(customer)[0]
-        probability = model.predict_proba(customer)[0][1]
 
-        st.subheader("Prediction Result")
+        prediction = model.predict(customer)[0]
+
+        st.divider()
+        st.subheader("📈 Prediction Results")
 
         if prediction == 1:
-            st.error("⚠️ Customer is likely to leave.")
+
+            st.error(
+                "⚠️ High Risk: Customer is likely to leave."
+            )
+
         else:
-            st.success("✅ Customer is likely to stay.")
+
+            st.success(
+                "✅ Low Risk: Customer is likely to stay."
+            )
+
+        # Probability calculation
+        probabilities = model.predict_proba(customer)[0]
+
+        # Find the probability belonging to churn class 1
+        churn_index = list(model.classes_).index(1)
+
+        probability = probabilities[churn_index]
 
         st.metric(
-            "Churn Probability",
+            "Customer Churn Probability",
             f"{probability * 100:.2f}%"
         )
 
         st.progress(float(probability))
 
         st.caption(
-            "This probability represents the model's estimated "
-            "likelihood of customer churn."
+            "Probability is the model's estimated likelihood "
+            "that the customer will churn."
         )
 
-    except Exception as e:
-        st.error(f"Prediction error: {e}")
+    except Exception as error:
+
+        st.error(
+            f"Prediction error: {error}"
+)
     

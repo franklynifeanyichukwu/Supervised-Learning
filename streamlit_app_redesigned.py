@@ -19,7 +19,7 @@ st.set_page_config(
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_DIR = BASE_DIR / "models"
 MODEL_PATH = MODEL_DIR / "churn_model.pkl"
-ZIP_PATH = BASE_DIR / "churn_model.zip"
+ZIP_PATH = BASE_DIR / "churn_model(2).zip"
 
 FEATURE_COLUMNS = [
     "gender", "SeniorCitizen", "Partner", "Dependents", "tenure",

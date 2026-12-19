@@ -16,7 +16,7 @@ st.set_page_config(
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_DIR = BASE_DIR / "models"
 MODEL_PATH = MODEL_DIR / "churn_model.pkl"
-ZIP_PATH = BASE_DIR / "churn_model.zip"
+ZIP_PATH = BASE_DIR / "churn_model(2).zip"
 
 # These are the exact feature names used when training the model.
 FEATURE_COLUMNS = [
